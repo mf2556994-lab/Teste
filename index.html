@@ -685,6 +685,7 @@ button:active { translate: 0 4px; box-shadow: 0 0 0 #24170f !important; }
     
 
     <div class="top-right">
+      <button class="icon-btn" id="fsBtn" title="Tela cheia">⛶</button>
       <button class="icon-btn" id="restartBtn" title="Reiniciar">↻</button>
       
     </div>
@@ -862,6 +863,39 @@ button:active { translate: 0 4px; box-shadow: 0 0 0 #24170f !important; }
       const tRed = document.getElementById('tRed');
       const playBtn = document.getElementById('playBtn');
       const restartBtn = document.getElementById('restartBtn');
+      const fsBtn = document.getElementById('fsBtn');
+      if (fsBtn) {
+        const getFsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+        const syncFsIcon = () => { fsBtn.textContent = getFsEl() ? '🗗' : '⛶'; resize(); };
+        const enterFs = () => {
+          if (getFsEl()) return;
+          const el = document.documentElement;
+          const req = el.requestFullscreen || el.webkitRequestFullscreen;
+          if (req) {
+            const p = req.call(el);
+            if (p && p.then) p.then(() => { screen.orientation?.lock?.('landscape').catch(() => {}); }).catch(() => {});
+          }
+        };
+        fsBtn.addEventListener('click', () => {
+          ensureAudio();
+          if (getFsEl()) {
+            (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {});
+          } else {
+            enterFs();
+          }
+        });
+        // Auto-enter fullscreen on first tap/click (browsers block fullscreen before any gesture)
+        let _autoFsDone = false;
+        const _autoFs = () => {
+          if (_autoFsDone || getFsEl()) return;
+          _autoFsDone = true;
+          enterFs();
+        };
+        ['pointerdown', 'touchend', 'click'].forEach(ev => window.addEventListener(ev, _autoFs, { passive: true, once: true }));
+        playBtn.addEventListener('click', enterFs);
+        document.addEventListener('fullscreenchange', syncFsIcon);
+        document.addEventListener('webkitfullscreenchange', syncFsIcon);
+      }
       const muteBtn = document.getElementById('muteBtn');
       const goalOverlay = document.getElementById('goalOverlay');
       const assistCol = document.getElementById('assistCol');
@@ -4378,6 +4412,9 @@ const SFX = {
       resetKickoff();
       const rotateDismiss = document.getElementById('rotateDismiss');
       if (rotateDismiss) rotateDismiss.addEventListener('click', () => document.body.classList.add('ignore-rotate'));
+      const _resumeFix = () => { last = 0; resize(); render(); };
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) _resumeFix(); });
+      window.addEventListener('pageshow', _resumeFix);
       window.addEventListener('load', () => requestAnimationFrame(loop));
     })();
   </script>
